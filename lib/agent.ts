@@ -2,36 +2,55 @@ import { grade } from "./grade.ts";
 import type { Blocker, Claim, Evidence, Facts, Guide, Probe, ProgressEvent, Scope, Source, Step } from "./types";
 
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
-// Research and extraction use different models so each draws on its own per-model rate limit.
-const RESEARCH_MODEL = process.env.GROQ_RESEARCH_MODEL || "openai/gpt-oss-20b";
-const EXTRACT_MODEL = process.env.GROQ_EXTRACT_MODEL || "openai/gpt-oss-120b";
+// Each Groq model has its own per-minute and per-day token budget. Research and extraction start
+// on different models, and fall back to the next model in the chain when one runs out.
+const list = (v: string | undefined, d: string[]) => (v ? v.split(",").map((x) => x.trim()).filter(Boolean) : d);
+// Only these support Groq's built-in browser_search tool.
+const RESEARCH_MODELS = list(process.env.GROQ_RESEARCH_MODEL, ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "openai/gpt-oss-safeguard-20b"]);
+const EXTRACT_MODELS = list(process.env.GROQ_EXTRACT_MODEL, ["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b", "openai/gpt-oss-safeguard-20b"]);
+let lastModelUsed = RESEARCH_MODELS[0];
 
 type Emit = (e: ProgressEvent) => void;
 
-// Groq rate limits are per model, per minute. On 429, wait for the time Groq asks for and retry.
-async function groq(body: object, emit: Emit, timeoutMs = 90_000): Promise<Record<string, unknown>> {
-  const attempts = Number(process.env.GROQ_MAX_RETRIES || 8);
-  for (let attempt = 0; attempt < attempts; attempt++) {
-    const res = await fetch(GROQ_URL, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key()}`, "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    if (res.ok) return res.json();
-    const text = await res.text();
-    if (res.status !== 429) throw new Error(`Groq call failed (${res.status}): ${text.slice(0, 200)}`);
-    // A single request larger than the per-minute budget can never succeed by waiting.
-    if (/request too large|Requested \d+/i.test(text) && /Limit (\d+)/.test(text)) {
-      const req = Number(text.match(/Requested (\d+)/)?.[1] ?? 0), lim = Number(text.match(/Limit (\d+)/)?.[1] ?? 0);
-      if (req > lim) throw new Error(`Request needs ${req} tokens but the Groq plan allows ${lim}/min. Upgrade the Groq tier or shorten inputs.`);
+// Groq says "try again in 5m4.56s", "12.3s" or "577ms".
+function parseWait(text: string): number | null {
+  const m = text.match(/try again in ([\d.hms]+)/i);
+  if (!m || !m[1]) return null;
+  let ms = 0;
+  for (const [, n, u] of m[1].matchAll(/([\d.]+)(h|ms|m|s)/g)) ms += parseFloat(n) * ({ h: 3_600_000, m: 60_000, s: 1000, ms: 1 } as Record<string, number>)[u];
+  return Math.ceil(ms);
+}
+
+async function groq(models: string[], body: object, emit: Emit, timeoutMs = 90_000): Promise<Record<string, unknown>> {
+  let soonest = Infinity;
+  for (const model of models) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const res = await fetch(GROQ_URL, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${key()}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ ...body, model }),
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      if (res.ok) { lastModelUsed = model; return res.json(); }
+      const text = await res.text();
+      if (process.env.GROQ_DEBUG) console.error(`${res.status} ${model}:`, text.slice(0, 300));
+      // 413 = request larger than this model's per-minute budget: another model may take it.
+      if (res.status === 413) { emit({ type: "stage", stage: "wait", message: `${model.replace("openai/", "")} can't take a request this size; switching model…` }); break; }
+      if (res.status !== 429 && res.status < 500) throw new Error(`Groq call failed (${res.status}): ${text.slice(0, 200)}`);
+      const wait = parseWait(text) ?? 10_000;
+      const daily = /tokens per day|requests per day|\(TPD\)|\(RPD\)/i.test(text);
+      // Daily cap, a long wait, or a server error: move straight to the next model.
+      if (daily || wait > 30_000 || res.status >= 500) {
+        soonest = Math.min(soonest, wait);
+        emit({ type: "stage", stage: "wait", message: `${model.replace("openai/", "")} is ${daily ? "out of free daily quota" : "busy"}; switching model…` });
+        break;
+      }
+      emit({ type: "stage", stage: "wait", message: `Groq per-minute limit; retrying in ${Math.ceil(wait / 1000) + 1}s…` });
+      await new Promise((r) => setTimeout(r, wait + 1000));
     }
-    const m = text.match(/try again in ([\d.]+)(ms|s)/i);
-    const waitMs = Math.min(65_000, m ? Math.ceil(parseFloat(m[1]) * (m[2] === "ms" ? 1 : 1000)) + 500 : 15_000 * (attempt + 1));
-    emit({ type: "stage", stage: "wait", message: `Rate-limited by Groq; retrying in ${Math.ceil(waitMs / 1000)}s…` });
-    await new Promise((r) => setTimeout(r, waitMs));
   }
-  throw new Error(`Groq rate limit: gave up after ${attempts} attempts`);
+  const mins = Number.isFinite(soonest) ? Math.max(1, Math.ceil(soonest / 60_000)) : null;
+  throw new Error(`Groq's free-tier quota is used up on every model right now${mins ? ` — try again in about ${mins} min` : ""}. The curated library still works.`);
 }
 
 function key() {
@@ -49,8 +68,7 @@ export function slugify(s: string) {
 interface Brief { answer: string; sources: { title: string; url: string }[] }
 
 async function research(system: string, user: string, emit: Emit): Promise<Brief> {
-  const data = await groq({
-    model: RESEARCH_MODEL,
+  const data = await groq(RESEARCH_MODELS, {
     messages: [{ role: "system", content: system }, { role: "user", content: user }],
     tools: [{ type: "browser_search" }],
     tool_choice: "required",
@@ -131,8 +149,7 @@ function trimBrief(s: string, max = 3200) {
 
 async function extract(app: string, briefs: Brief[], sources: { title: string; url: string }[], emit: Emit) {
   const sourceList = sources.map((s, i) => `[${i}] ${s.title.slice(0, 80)} — ${s.url}`).join("\n");
-  const data = await groq({
-    model: EXTRACT_MODEL,
+  const data = await groq(EXTRACT_MODELS, {
     messages: [
       { role: "system", content: "You turn research notes into a structured OAuth setup guide. Only use what the notes and sources support. " + EXTRACT_SCHEMA },
       { role: "user", content: `APP: ${app}\n\nSETUP RESEARCH:\n${trimBrief(briefs[0].answer)}\n\nREVIEW RESEARCH:\n${trimBrief(briefs[1].answer)}\n\nSOURCES:\n${sourceList}` },
@@ -142,7 +159,10 @@ async function extract(app: string, briefs: Brief[], sources: { title: string; u
     max_completion_tokens: 3800,
   }, emit, 120_000);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return JSON.parse((data as any).choices?.[0]?.message?.content ?? "{}");
+  const raw: string = (data as any).choices?.[0]?.message?.content ?? "{}";
+  // Some models wrap JSON in reasoning tags or code fences; keep the outermost object.
+  const body = raw.replace(/<think>[\s\S]*?<\/think>/g, "");
+  return JSON.parse(body.slice(body.indexOf("{"), body.lastIndexOf("}") + 1) || "{}");
 }
 
 // ---------- Stage 3: evidence rules (enforced in code, not trusted from the model) ----------
@@ -193,6 +213,7 @@ export async function generateGuide(input: string, emit: Emit = () => {}): Promi
     review = { answer: "(covered in the REVIEW section above)", sources: [] };
   }
 
+  const researchModel = lastModelUsed;
   const seen = new Set<string>();
   const rawSources = [...setup.sources, ...review.sources].filter((s) => {
     const k = s.url.replace(/[#?].*$/, "").replace(/\/$/, "");
@@ -241,7 +262,7 @@ export async function generateGuide(input: string, emit: Emit = () => {}): Promi
     app: x.app || app,
     website: x.website ?? null,
     generatedAt: new Date().toISOString(),
-    model: `${RESEARCH_MODEL} + browser_search`,
+    model: `${researchModel.replace("openai/", "")} (research, browser search) + ${lastModelUsed.replace("openai/", "")} (extraction)`,
     verdict: {
       tier,
       tierReason: reason,

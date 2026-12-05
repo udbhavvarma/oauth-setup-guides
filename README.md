@@ -14,7 +14,7 @@ npm run dev                 # http://localhost:4180
 npm run generate -- "GitHub" "Notion" "Slack" "Google" "LinkedIn"   # rebuild the curated library
 ```
 
-Runs on Groq's **free tier**: one combined browser-search call (`openai/gpt-oss-20b`) plus one extraction call (`openai/gpt-oss-120b`), on separate per-model rate limits — a live guide takes ~20 seconds. Rate-limit responses are retried with Groq's suggested wait. Options: `GROQ_RESEARCH_MODEL`, `GROQ_EXTRACT_MODEL`, and `GROQ_DEEP_RESEARCH=1` for two deeper research passes on a paid tier.
+Runs on Groq's **free tier** (~20 s per live guide): one combined browser-search call plus one extraction call. Every Groq model has its own per-minute and per-day token budget, so the agent falls back along a model chain — research: `gpt-oss-20b → gpt-oss-120b → gpt-oss-safeguard-20b`; extraction: `gpt-oss-120b → qwen3.8-27b → …`. Per-minute limits are waited out; daily caps and oversized requests switch model immediately; if every model is exhausted it stops with a clear message instead of retrying forever. Override with `GROQ_RESEARCH_MODEL` / `GROQ_EXTRACT_MODEL` (comma-separated chains), or `GROQ_DEEP_RESEARCH=1` for two deeper research passes on a paid tier.
 
 ## What a guide contains
 
