@@ -2,12 +2,11 @@
   "name": "oauth-setup-guides",
   "version": "0.1.0",
   "private": true,
-  "type": "module",
   "scripts": {
     "dev": "next dev -p 4180",
     "build": "next build",
     "start": "next start",
-    "generate": "node --experimental-strip-types scripts/generate.ts"
+    "generate": "node --experimental-strip-types scripts/generate.mts"
   },
   "dependencies": {
     "next": "16.2.6",
