@@ -1,0 +1,230 @@
+{
+  "slug": "notion",
+  "app": "Notion",
+  "website": "https://www.notion.so",
+  "verdict": {
+    "tier": "instant",
+    "tierReason": "Self-serve OAuth app with no review for production use.",
+    "handsOnMinutes": [
+      15,
+      30
+    ],
+    "approvalWait": "None (Marketplace listing is optional and reviewed)",
+    "topBlocker": "Your agent only sees pages each user explicitly shares in the page picker — empty results usually mean nothing was shared, not a bug.",
+    "summary": "Create a public connection in the Developer portal and any workspace can authorize it straight away; Notion says Marketplace review is not required to start authorization. Access is per user and per page, chosen by the user."
+  },
+  "facts": {
+    "selfServe": true,
+    "reviewForProduction": false,
+    "partnerProgram": false,
+    "securityAssessment": false,
+    "businessVerification": false,
+    "listingRequired": false,
+    "typicalWaitDays": null
+  },
+  "composioManaged": "unknown",
+  "prerequisites": [
+    {
+      "text": "A Notion account with access to the Developer portal.",
+      "evidence": "sourced",
+      "sources": [
+        1
+      ]
+    },
+    {
+      "text": "No company name, website or privacy policy is asked for when creating an OAuth connection — only a name, workspace, auth method, installation scope and redirect URIs. (Older third-party guides list these fields; they appear to have moved to Marketplace listing.)",
+      "evidence": "tested",
+      "sources": [
+        1
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "title": "Open the Developer portal",
+      "text": "Developer connections → New connection. Sign-in required.",
+      "actor": "you",
+      "evidence": "tested",
+      "sources": [
+        1
+      ],
+      "link": "https://app.notion.com/developers/connections"
+    },
+    {
+      "title": "Choose OAuth and \"Any workspace\"",
+      "text": "Pick Authentication method → OAuth (API token is single-workspace and not Marketplace-eligible), then Installable in → Any workspace. The development workspace can't be changed later.",
+      "actor": "agent",
+      "evidence": "tested",
+      "sources": [
+        0,
+        1
+      ]
+    },
+    {
+      "title": "Add redirect URI(s)",
+      "text": "Notion's help text says HTTPS, but http://localhost was accepted for testing. No fragments, relative paths, wildcards or public IPs.",
+      "actor": "agent",
+      "evidence": "tested",
+      "sources": [
+        0
+      ]
+    },
+    {
+      "title": "Narrow the capabilities",
+      "text": "New connections default to every capability — read, update and insert content, plus read user info including emails — and users see all of it on the consent screen. Untick what your agent doesn't need (comments capabilities also exist).",
+      "actor": "agent",
+      "evidence": "tested",
+      "sources": [
+        0
+      ]
+    },
+    {
+      "title": "Copy client ID, secret and authorization URL",
+      "text": "The Configuration tab shows the client ID, client secret and a ready-made authorization URL. Store the secret in your secrets manager.",
+      "actor": "you",
+      "evidence": "tested",
+      "sources": [
+        0,
+        1
+      ]
+    },
+    {
+      "title": "Tell users to share pages",
+      "text": "Users must pick at least one page — \"Allow access\" stays disabled until they do. Sharing a parent covers its children. Then Notion redirects with ?code=….",
+      "actor": "agent",
+      "evidence": "tested",
+      "sources": [
+        0
+      ]
+    }
+  ],
+  "scopes": [
+    {
+      "name": "Read content",
+      "purpose": "Read pages and databases the user shares",
+      "triggersReview": false,
+      "evidence": "reported",
+      "sources": [
+        2
+      ]
+    },
+    {
+      "name": "Update / insert content",
+      "purpose": "Let the agent edit or add pages",
+      "triggersReview": false,
+      "evidence": "sourced",
+      "sources": [
+        0
+      ]
+    },
+    {
+      "name": "Read user information (with or without email)",
+      "purpose": "Identify who connected",
+      "triggersReview": false,
+      "evidence": "reported",
+      "sources": [
+        2
+      ]
+    }
+  ],
+  "review": {
+    "summary": {
+      "text": "No review is needed to use a public connection; Notion's docs say Marketplace submission or review is not required to start authorization.",
+      "evidence": "sourced",
+      "sources": [
+        0
+      ]
+    },
+    "checks": [
+      {
+        "text": "Listing on the Notion Marketplace is optional and requires a Notion security review.",
+        "evidence": "sourced",
+        "sources": [
+          1
+        ]
+      }
+    ]
+  },
+  "blockers": [
+    {
+      "problem": "Agent gets empty search results",
+      "fix": "The user didn't share pages in the picker. Re-run authorization or ask them to add pages via the connection's access settings.",
+      "evidence": "sourced",
+      "sources": [
+        0
+      ]
+    },
+    {
+      "problem": "Wrong installation scope",
+      "fix": "Scope can't be changed after creation — create a new connection with \"Any workspace\".",
+      "evidence": "sourced",
+      "sources": [
+        0
+      ]
+    },
+    {
+      "problem": "Users see a scary consent screen",
+      "fix": "Notion tells users it \"does not review third party connections\" and lists every capability you left on. Request only what you need.",
+      "evidence": "tested",
+      "sources": [
+        0
+      ]
+    },
+    {
+      "problem": "Several teammates need access",
+      "fix": "Each user must authorize individually; plan for per-user connections.",
+      "evidence": "sourced",
+      "sources": [
+        0,
+        1
+      ]
+    }
+  ],
+  "agentCanDo": [
+    "Draft privacy policy and description text",
+    "Choose minimal capabilities",
+    "Write in-product copy telling users which pages to share"
+  ],
+  "youMustDo": [
+    "Create the connection in the Developer portal",
+    "Host a privacy policy on your domain",
+    "Store the client secret"
+  ],
+  "unverified": [
+    "Marketplace security review timeline.",
+    "Whether Composio offers a managed Notion app — not listed on the pages checked."
+  ],
+  "sources": [
+    {
+      "title": "Authorization — Notion Developers",
+      "url": "https://developers.notion.com/docs/authorization",
+      "official": true
+    },
+    {
+      "title": "Public integrations — Notion Developers",
+      "url": "https://developers.notion.com/guides/connections-and-tokens/public-integrations/overview",
+      "official": true
+    },
+    {
+      "title": "Notion configuration — Google Cloud (third-party setup guide)",
+      "url": "https://docs.cloud.google.com/gemini/enterprise/docs/notion/config",
+      "official": false
+    },
+    {
+      "title": "Composio — Managed OAuth apps",
+      "url": "https://docs.composio.dev/toolkits/managed-auth",
+      "official": true
+    }
+  ],
+  "generatedAt": "2026-12-05T05:30:00Z",
+  "model": "Claude research agent (official docs read in full) — curated; GitHub and Notion steps hand-tested 5 Dec 2026",
+  "probes": [
+    {
+      "label": "Read in full: Authorization — Notion Developers",
+      "url": "https://developers.notion.com/docs/authorization",
+      "status": 200,
+      "ok": true,
+      "checkedAt": "2026-12-05T05:30:00Z"
+    }
+  ]
+}

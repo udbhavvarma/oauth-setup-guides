@@ -1,0 +1,239 @@
+{
+  "slug": "slack",
+  "app": "Slack",
+  "website": "https://slack.com",
+  "verdict": {
+    "tier": "days",
+    "tierReason": "Production use needs a provider review before real users can connect.",
+    "handsOnMinutes": [
+      30,
+      60
+    ],
+    "approvalWait": "Unlisted installs: none. Slack Marketplace review: not published.",
+    "topBlocker": "Unlisted (non-Marketplace) commercial apps created after 29 May 2025 are limited to 1 request/minute and 15 messages on conversations.history and conversations.replies — crippling for an agent that reads channels.",
+    "summary": "You can activate public distribution yourself and other workspaces can install immediately. But Slack's terms point commercial apps to the Marketplace, and only Marketplace-approved apps escape the strict message-history rate limits — so a real agent product needs Marketplace review."
+  },
+  "facts": {
+    "selfServe": true,
+    "reviewForProduction": true,
+    "partnerProgram": false,
+    "securityAssessment": false,
+    "businessVerification": false,
+    "listingRequired": true,
+    "typicalWaitDays": null
+  },
+  "composioManaged": "yes",
+  "prerequisites": [
+    {
+      "text": "A Slack workspace to develop in, and an app created at api.slack.com/apps.",
+      "evidence": "sourced",
+      "sources": [
+        0
+      ]
+    },
+    {
+      "text": "HTTPS for every redirect, interactivity, options-load and Events API URL.",
+      "evidence": "sourced",
+      "sources": [
+        0
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "title": "Create the app",
+      "text": "At api.slack.com/apps create an app in your development workspace.",
+      "actor": "you",
+      "evidence": "sourced",
+      "sources": [
+        0
+      ],
+      "link": "https://api.slack.com/apps"
+    },
+    {
+      "title": "Implement OAuth v2",
+      "text": "Without the OAuth flow the app can only be installed in its own workspace.",
+      "actor": "agent",
+      "evidence": "sourced",
+      "sources": [
+        0
+      ]
+    },
+    {
+      "title": "Request only needed scopes",
+      "text": "Some workspaces require admin approval for installs; fewer scopes means fewer rejections.",
+      "actor": "agent",
+      "evidence": "sourced",
+      "sources": [
+        0
+      ]
+    },
+    {
+      "title": "Complete the distribution checklist",
+      "text": "Manage Distribution → Share Your App with Other Workspaces → finish every checklist item.",
+      "actor": "you",
+      "evidence": "sourced",
+      "sources": [
+        0
+      ]
+    },
+    {
+      "title": "Activate Public Distribution",
+      "text": "Other workspaces can now install via your OAuth link (unlisted).",
+      "actor": "you",
+      "evidence": "sourced",
+      "sources": [
+        0
+      ]
+    },
+    {
+      "title": "Check the rate limits you'll get",
+      "text": "As an unlisted commercial app, conversations.history/replies run at 1 request/min and 15 objects per call. Internal (custom) apps are unaffected.",
+      "actor": "agent",
+      "evidence": "sourced",
+      "sources": [
+        1,
+        2
+      ]
+    },
+    {
+      "title": "Submit to the Slack Marketplace",
+      "text": "Reviewed against Slack's requirements and guidelines; approval lifts the new limits and gives you a listing.",
+      "actor": "you",
+      "evidence": "sourced",
+      "sources": [
+        0,
+        1
+      ]
+    }
+  ],
+  "scopes": [
+    {
+      "name": "channels:history / groups:history",
+      "purpose": "Read messages in channels — subject to the new Tier 1 limits for unlisted apps",
+      "triggersReview": null,
+      "evidence": "sourced",
+      "sources": [
+        1
+      ]
+    },
+    {
+      "name": "chat:write",
+      "purpose": "Post messages as the app",
+      "triggersReview": null,
+      "evidence": "unknown",
+      "sources": []
+    },
+    {
+      "name": "users:read",
+      "purpose": "Resolve user names",
+      "triggersReview": null,
+      "evidence": "unknown",
+      "sources": []
+    }
+  ],
+  "review": {
+    "summary": {
+      "text": "Unlisted distribution has no review step — completing the checklist is the stated requirement. Marketplace listing is reviewed.",
+      "evidence": "sourced",
+      "sources": [
+        0
+      ]
+    },
+    "checks": [
+      {
+        "text": "Marketplace apps are reviewed against Slack's requirements and guidelines.",
+        "evidence": "sourced",
+        "sources": [
+          0
+        ]
+      },
+      {
+        "text": "Slack's updated API terms state the Marketplace is the appropriate channel for commercially distributed apps.",
+        "evidence": "sourced",
+        "sources": [
+          3
+        ]
+      }
+    ]
+  },
+  "blockers": [
+    {
+      "problem": "Agent reads only 15 messages per minute",
+      "fix": "Your app is unlisted and was created/installed after 29 May 2025. Get Marketplace approval, or use Composio's Slack-approved managed app.",
+      "evidence": "sourced",
+      "sources": [
+        1,
+        4
+      ]
+    },
+    {
+      "problem": "Install blocked in a customer workspace",
+      "fix": "The workspace requires admin approval — reduce scopes and ask the admin to approve.",
+      "evidence": "sourced",
+      "sources": [
+        0
+      ]
+    },
+    {
+      "problem": "Can't turn distribution off after listing",
+      "fix": "Once listed, discontinue the listing instead of deactivating distribution.",
+      "evidence": "sourced",
+      "sources": [
+        0
+      ]
+    }
+  ],
+  "agentCanDo": [
+    "Choose minimal scopes for your agent's actions",
+    "Check every URL is HTTPS before activation",
+    "Draft Marketplace submission copy"
+  ],
+  "youMustDo": [
+    "Create the app and activate distribution",
+    "Submit for Marketplace review",
+    "Ask customer admins to approve installs"
+  ],
+  "unverified": [
+    "Slack Marketplace review duration — not published on the pages checked.",
+    "Exact rate-limit tiers for chat:write and users:read for unlisted apps (unchanged per changelog, not re-checked)."
+  ],
+  "sources": [
+    {
+      "title": "Distributing your app — Slack Developer Docs",
+      "url": "https://docs.slack.dev/distribution/",
+      "official": true
+    },
+    {
+      "title": "Rate limit changes for non-Marketplace apps (29 May 2025) — Slack changelog",
+      "url": "https://docs.slack.dev/changelog/2025/05/29/rate-limit-changes-for-non-marketplace-apps",
+      "official": true
+    },
+    {
+      "title": "Rate limits — Slack Developer Docs",
+      "url": "https://docs.slack.dev/apis/web-api/rate-limits",
+      "official": true
+    },
+    {
+      "title": "Slack developer changelog (API terms update)",
+      "url": "https://api.slack.com/changelog/automation",
+      "official": true
+    },
+    {
+      "title": "Composio — Managed OAuth apps",
+      "url": "https://docs.composio.dev/toolkits/managed-auth",
+      "official": true
+    }
+  ],
+  "generatedAt": "2026-12-05T05:30:00Z",
+  "model": "Claude research agent (official docs read in full) — curated; GitHub and Notion steps hand-tested 5 Dec 2026",
+  "probes": [
+    {
+      "label": "Read in full: Distributing your app — Slack Developer Docs",
+      "url": "https://docs.slack.dev/distribution/",
+      "status": 200,
+      "ok": true,
+      "checkedAt": "2026-12-05T05:30:00Z"
+    }
+  ]
+}

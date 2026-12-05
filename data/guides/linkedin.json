@@ -1,0 +1,242 @@
+{
+  "slug": "linkedin",
+  "app": "LinkedIn",
+  "website": "https://www.linkedin.com",
+  "verdict": {
+    "tier": "weeks",
+    "tierReason": "API access is gated behind a partner program or application.",
+    "handsOnMinutes": [
+      20,
+      45
+    ],
+    "approvalWait": "Sign-in and member posting: none. Page, ads, Sales Navigator or Talent APIs: partner vetting, timeline not published.",
+    "topBlocker": "Beyond sign-in and posting as the member, almost everything an agent wants (company pages, ads, analytics) requires applying for a vetted API product.",
+    "summary": "Two products are self-serve: Sign In with LinkedIn (OpenID Connect) and Share on LinkedIn (post, comment, like as the member). Anything involving organization pages or ads requires a company-page–verified app and approval through a vetting survey."
+  },
+  "facts": {
+    "selfServe": true,
+    "reviewForProduction": true,
+    "partnerProgram": true,
+    "securityAssessment": false,
+    "businessVerification": true,
+    "listingRequired": false,
+    "typicalWaitDays": null
+  },
+  "composioManaged": "unknown",
+  "prerequisites": [
+    {
+      "text": "A LinkedIn account and an app in the LinkedIn Developer Portal.",
+      "evidence": "sourced",
+      "sources": [
+        0
+      ]
+    },
+    {
+      "text": "A LinkedIn Company Page to associate as the app's publisher (needed for certain products).",
+      "evidence": "sourced",
+      "sources": [
+        1
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "title": "Create the app",
+      "text": "developer.linkedin.com → My apps → Create app; choose the associated LinkedIn Page.",
+      "actor": "you",
+      "evidence": "sourced",
+      "sources": [
+        0,
+        1
+      ],
+      "link": "https://www.linkedin.com/developers/apps"
+    },
+    {
+      "title": "Verify the app with your Page",
+      "text": "Settings → Verify → Generate URL; send it to the Page super admin. The link expires after 30 days and approval can't be undone.",
+      "actor": "you",
+      "evidence": "sourced",
+      "sources": [
+        1,
+        2
+      ]
+    },
+    {
+      "title": "Add self-serve products",
+      "text": "Products tab → add Sign in with LinkedIn using OpenID Connect and Share on LinkedIn. No approval needed.",
+      "actor": "agent",
+      "evidence": "sourced",
+      "sources": [
+        0
+      ]
+    },
+    {
+      "title": "Decide whether you need gated products",
+      "text": "Organization pages (Community Management API), Advertising, Sales Navigator and Talent require applying.",
+      "actor": "agent",
+      "evidence": "sourced",
+      "sources": [
+        0,
+        3
+      ]
+    },
+    {
+      "title": "Apply for gated products",
+      "text": "Request the product in the Products tab; a vetting survey appears in the portal and must be completed within 21 days.",
+      "actor": "you",
+      "evidence": "sourced",
+      "sources": [
+        3
+      ]
+    },
+    {
+      "title": "Confirm product status",
+      "text": "Products tab must show the API product as Approved before calls succeed (403 otherwise).",
+      "actor": "agent",
+      "evidence": "sourced",
+      "sources": [
+        3
+      ]
+    }
+  ],
+  "scopes": [
+    {
+      "name": "profile, email (OpenID Connect)",
+      "purpose": "Sign the member in; name, headline, photo, email",
+      "triggersReview": false,
+      "evidence": "sourced",
+      "sources": [
+        0
+      ]
+    },
+    {
+      "name": "w_member_social",
+      "purpose": "Post, comment and like as the member",
+      "triggersReview": false,
+      "evidence": "sourced",
+      "sources": [
+        0
+      ]
+    },
+    {
+      "name": "rw_organization_admin / organization APIs",
+      "purpose": "Manage company pages — Community Management API",
+      "triggersReview": true,
+      "evidence": "sourced",
+      "sources": [
+        4
+      ]
+    },
+    {
+      "name": "r_sales_nav_* ",
+      "purpose": "Sales Navigator data — SNAP partners only",
+      "triggersReview": true,
+      "evidence": "sourced",
+      "sources": [
+        0
+      ]
+    }
+  ],
+  "review": {
+    "summary": {
+      "text": "Self-serve products need no approval; Advertising, Sales Navigator, Talent and similar products require applying and partner approval.",
+      "evidence": "sourced",
+      "sources": [
+        0
+      ]
+    },
+    "checks": [
+      {
+        "text": "Products that vet your company and use case trigger a survey that must be completed within 21 days.",
+        "evidence": "sourced",
+        "sources": [
+          3
+        ]
+      },
+      {
+        "text": "Company page verification is a prerequisite for applying to the Community Management API.",
+        "evidence": "sourced",
+        "sources": [
+          4
+        ]
+      }
+    ]
+  },
+  "blockers": [
+    {
+      "problem": "403 Forbidden on organization or ads endpoints",
+      "fix": "The product isn't approved or the member lacks a page/ad-account role. Check Products tab status and the member's role.",
+      "evidence": "sourced",
+      "sources": [
+        3
+      ]
+    },
+    {
+      "problem": "Page admin never approves the verification link",
+      "fix": "Links expire after 30 days — regenerate and resend to a Page super admin.",
+      "evidence": "sourced",
+      "sources": [
+        2
+      ]
+    },
+    {
+      "problem": "Need to read a member's feed or connections",
+      "fix": "Not offered to general developers; redesign around posting and sign-in.",
+      "evidence": "unknown",
+      "sources": []
+    }
+  ],
+  "agentCanDo": [
+    "Work out which LinkedIn products your agent's actions need",
+    "Draft the vetting-survey answers",
+    "Check Products-tab status before go-live"
+  ],
+  "youMustDo": [
+    "Create the app and pick the Company Page",
+    "Get a Page super admin to verify",
+    "Apply for and complete vetting for gated products"
+  ],
+  "unverified": [
+    "Partner/vetting approval timelines — not published.",
+    "Whether Composio offers a managed LinkedIn app.",
+    "Current self-serve status of Community Management API tiers — pages checked describe it as applied-for."
+  ],
+  "sources": [
+    {
+      "title": "Getting access to LinkedIn APIs — Microsoft Learn",
+      "url": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/getting-access",
+      "official": true
+    },
+    {
+      "title": "Send an app verification request for a LinkedIn Page — LinkedIn Help",
+      "url": "https://www.linkedin.com/help/learning/answer/a1665329",
+      "official": true
+    },
+    {
+      "title": "Approve or deny an app verification request — LinkedIn Help",
+      "url": "https://www.linkedin.com/help/learning/answer/a1669245",
+      "official": true
+    },
+    {
+      "title": "LinkedIn API partner support guide — Microsoft Learn",
+      "url": "https://learn.microsoft.com/en-us/linkedin/shared/linkedin-api-partner-support-guide",
+      "official": true
+    },
+    {
+      "title": "Community Management API migration guide — Microsoft Learn",
+      "url": "https://learn.microsoft.com/de-ch/linkedin/marketing/community-management/community-management-api-migration-guide?view=li-lms-2023-07",
+      "official": true
+    }
+  ],
+  "generatedAt": "2026-12-05T05:30:00Z",
+  "model": "Claude research agent (official docs read in full) — curated; GitHub and Notion steps hand-tested 5 Dec 2026",
+  "probes": [
+    {
+      "label": "Read in full: Getting access to LinkedIn APIs — Microsoft Learn",
+      "url": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/getting-access",
+      "status": 200,
+      "ok": true,
+      "checkedAt": "2026-12-05T05:30:00Z"
+    }
+  ]
+}

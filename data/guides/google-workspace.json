@@ -1,0 +1,308 @@
+{
+  "slug": "google-workspace",
+  "app": "Google Workspace (Gmail, Drive)",
+  "website": "https://workspace.google.com",
+  "verdict": {
+    "tier": "weeks",
+    "tierReason": "Requested scopes can require a third-party security assessment.",
+    "handsOnMinutes": [
+      60,
+      180
+    ],
+    "approvalWait": "Brand: minutes to 2–3 business days. Sensitive scopes: up to 10 days. Restricted (most Gmail/Drive): several weeks incl. CASA assessment.",
+    "topBlocker": "Almost every useful Gmail and Drive scope is \"restricted\" — if your servers store or transmit that data, you need an annual third-party CASA security assessment.",
+    "summary": "Creating the OAuth client takes minutes, but an agent that reads Gmail or Drive needs restricted scopes, which require verification, a demo video and, for server-side data handling, a security assessment renewed every 12 months. Testing and internal-only use are exempt."
+  },
+  "facts": {
+    "selfServe": true,
+    "reviewForProduction": true,
+    "partnerProgram": false,
+    "securityAssessment": true,
+    "businessVerification": true,
+    "listingRequired": false,
+    "typicalWaitDays": [
+      10,
+      42
+    ]
+  },
+  "composioManaged": "yes",
+  "prerequisites": [
+    {
+      "text": "A Google Cloud project with the OAuth consent screen (Google Auth Platform) configured.",
+      "evidence": "sourced",
+      "sources": [
+        0
+      ]
+    },
+    {
+      "text": "A public homepage and a privacy policy on the same domain, and domain ownership verified in Search Console.",
+      "evidence": "sourced",
+      "sources": [
+        0,
+        1
+      ]
+    },
+    {
+      "text": "An unlisted YouTube demo video showing the consent flow and each scope in use.",
+      "evidence": "sourced",
+      "sources": [
+        0,
+        1
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "title": "Pick the narrowest scopes",
+      "text": "Map agent actions to scopes. gmail.readonly, gmail.modify, gmail.compose, drive and drive.readonly are all restricted; use narrower scopes (e.g. gmail.send, drive.file) where possible.",
+      "actor": "agent",
+      "evidence": "sourced",
+      "sources": [
+        1,
+        2
+      ]
+    },
+    {
+      "title": "Create project and OAuth client",
+      "text": "Google Cloud Console → Google Auth Platform → create a Web client with your redirect URIs.",
+      "actor": "you",
+      "evidence": "unknown",
+      "sources": []
+    },
+    {
+      "title": "Develop in testing mode",
+      "text": "Testing is exempt from verification, but shows a warning screen, caps users and shortens refresh-token lifetime.",
+      "actor": "agent",
+      "evidence": "sourced",
+      "sources": [
+        0
+      ]
+    },
+    {
+      "title": "Verify brand",
+      "text": "Meet branding rules, verify the domain, publish branding. Automated review usually finishes in minutes; changes can take 2–3 business days.",
+      "actor": "you",
+      "evidence": "sourced",
+      "sources": [
+        0,
+        1
+      ]
+    },
+    {
+      "title": "Write scope justifications",
+      "text": "For each sensitive/restricted scope explain the use and why a narrower scope won't work.",
+      "actor": "agent",
+      "evidence": "sourced",
+      "sources": [
+        0,
+        1
+      ]
+    },
+    {
+      "title": "Record the demo video",
+      "text": "English consent flow, app name on the consent screen, client ID visible in the address bar, every scope demonstrated.",
+      "actor": "you",
+      "evidence": "sourced",
+      "sources": [
+        0
+      ]
+    },
+    {
+      "title": "Submit for verification",
+      "text": "Sensitive: up to 10 days. Restricted: can take several weeks.",
+      "actor": "you",
+      "evidence": "sourced",
+      "sources": [
+        0,
+        1
+      ]
+    },
+    {
+      "title": "Complete the CASA security assessment",
+      "text": "Required if restricted data passes through or is stored on your servers; done by a Google-empanelled assessor and repeated at least every 12 months.",
+      "actor": "you",
+      "evidence": "sourced",
+      "sources": [
+        1
+      ]
+    }
+  ],
+  "scopes": [
+    {
+      "name": "https://www.googleapis.com/auth/gmail.readonly",
+      "purpose": "Read the user's email",
+      "triggersReview": true,
+      "evidence": "sourced",
+      "sources": [
+        2
+      ]
+    },
+    {
+      "name": "https://www.googleapis.com/auth/gmail.modify",
+      "purpose": "Read, label and draft — no permanent delete",
+      "triggersReview": true,
+      "evidence": "sourced",
+      "sources": [
+        2
+      ]
+    },
+    {
+      "name": "https://www.googleapis.com/auth/gmail.compose",
+      "purpose": "Create drafts and send",
+      "triggersReview": true,
+      "evidence": "sourced",
+      "sources": [
+        2
+      ]
+    },
+    {
+      "name": "https://www.googleapis.com/auth/drive",
+      "purpose": "Full Drive access",
+      "triggersReview": true,
+      "evidence": "sourced",
+      "sources": [
+        2
+      ]
+    },
+    {
+      "name": "https://www.googleapis.com/auth/drive.readonly",
+      "purpose": "Read all Drive files",
+      "triggersReview": true,
+      "evidence": "sourced",
+      "sources": [
+        2
+      ]
+    }
+  ],
+  "review": {
+    "summary": {
+      "text": "Apps requesting sensitive or restricted scopes probably need verification unless they qualify for an exception (personal use, testing, service accounts, internal-only).",
+      "evidence": "sourced",
+      "sources": [
+        0
+      ]
+    },
+    "checks": [
+      {
+        "text": "Restricted scopes need verification before any Google account can grant them.",
+        "evidence": "sourced",
+        "sources": [
+          1
+        ]
+      },
+      {
+        "text": "Server-side access to restricted data requires an assessment by a Google-empanelled assessor (CASA), renewed at least every 12 months.",
+        "evidence": "sourced",
+        "sources": [
+          1
+        ]
+      },
+      {
+        "text": "Google's Trust & Safety team may email for more information during review.",
+        "evidence": "sourced",
+        "sources": [
+          0
+        ]
+      }
+    ]
+  },
+  "blockers": [
+    {
+      "problem": "Users see \"Google hasn't verified this app\"",
+      "fix": "You're in testing or unverified. Finish verification, or limit to test users until then.",
+      "evidence": "sourced",
+      "sources": [
+        0
+      ]
+    },
+    {
+      "problem": "Refresh tokens stop working after a few days",
+      "fix": "Testing-mode refresh tokens have a limited lifetime; publish and verify the app.",
+      "evidence": "sourced",
+      "sources": [
+        0
+      ]
+    },
+    {
+      "problem": "Verification rejected for over-broad scopes",
+      "fix": "Justify why narrower scopes won't work, or switch (e.g. drive.file instead of drive).",
+      "evidence": "sourced",
+      "sources": [
+        0,
+        1
+      ]
+    },
+    {
+      "problem": "Can't afford weeks of review before launch",
+      "fix": "Start with Composio's managed Google app, or limit to internal Workspace users, which is exempt.",
+      "evidence": "sourced",
+      "sources": [
+        1,
+        3
+      ]
+    }
+  ],
+  "agentCanDo": [
+    "Map actions to the narrowest scopes",
+    "Draft scope justifications and privacy-policy sections",
+    "Script the demo video storyboard",
+    "Check homepage and privacy policy are on the same domain"
+  ],
+  "youMustDo": [
+    "Create the project and OAuth client",
+    "Verify the domain in Search Console",
+    "Record and upload the demo video",
+    "Submit for verification and book a CASA assessor"
+  ],
+  "unverified": [
+    "CASA assessment cost and assessor turnaround — not stated on Google's pages.",
+    "Exact unverified-app user cap — Google's page mentions a cap without a number."
+  ],
+  "sources": [
+    {
+      "title": "Sensitive scope verification — Google for Developers",
+      "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification",
+      "official": true
+    },
+    {
+      "title": "Restricted scope verification — Google for Developers",
+      "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification",
+      "official": true
+    },
+    {
+      "title": "Restricted scopes list — Google Cloud Help",
+      "url": "https://support.google.com/cloud/answer/13464325",
+      "official": true
+    },
+    {
+      "title": "Composio — Managed vs custom auth",
+      "url": "https://docs.composio.dev/docs/authentication/custom-app-vs-managed-app",
+      "official": true
+    }
+  ],
+  "generatedAt": "2026-12-05T05:30:00Z",
+  "model": "Claude research agent (official docs read in full) — curated; GitHub and Notion steps hand-tested 5 Dec 2026",
+  "probes": [
+    {
+      "label": "Read in full: Sensitive scope verification — Google for Developers",
+      "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification",
+      "status": 200,
+      "ok": true,
+      "checkedAt": "2026-12-05T05:30:00Z"
+    },
+    {
+      "label": "Read in full: Restricted scope verification — Google for Developers",
+      "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification",
+      "status": 200,
+      "ok": true,
+      "checkedAt": "2026-12-05T05:30:00Z"
+    },
+    {
+      "label": "Read in full: Restricted scopes list — Google Cloud Help",
+      "url": "https://support.google.com/cloud/answer/13464325",
+      "status": 200,
+      "ok": true,
+      "checkedAt": "2026-12-05T05:30:00Z"
+    }
+  ]
+}
