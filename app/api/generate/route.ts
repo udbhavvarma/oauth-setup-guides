@@ -15,7 +15,9 @@ export async function POST(req: Request) {
     async start(controller) {
       const send = (e: ProgressEvent) => controller.enqueue(encoder.encode(JSON.stringify(e) + "\n"));
       try {
-        const existing = refresh ? null : await getGuide(slugify(app));
+        const cached = refresh ? null : await getGuide(slugify(app));
+        // Never re-serve an incomplete guide (e.g. from a run that hit quota mid-way).
+        const existing = cached && cached.guide.steps.length >= 3 ? cached : null;
         if (existing) {
           send({ type: "stage", stage: "cache", message: `Found an existing ${existing.curated ? "curated" : "generated"} guide for ${existing.guide.app}.` });
           send({ type: "guide", guide: existing.guide });

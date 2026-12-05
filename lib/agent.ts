@@ -147,22 +147,48 @@ function trimBrief(s: string, max = 3200) {
   return s.length <= max ? s : "[…earlier snippets omitted]\n" + s.slice(-max);
 }
 
-async function extract(app: string, briefs: Brief[], sources: { title: string; url: string }[], emit: Emit) {
+// A guide is only usable if the model finished and filled the core fields.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function usable(x: any): boolean {
+  return !!x && Array.isArray(x.steps) && x.steps.length >= 3 && typeof x.summary === "string" && x.summary.length > 20 && !!x.facts;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function extract(app: string, briefs: Brief[], sources: { title: string; url: string }[], emit: Emit): Promise<any> {
   const sourceList = sources.map((s, i) => `[${i}] ${s.title.slice(0, 80)} — ${s.url}`).join("\n");
-  const data = await groq(EXTRACT_MODELS, {
-    messages: [
-      { role: "system", content: "You turn research notes into a structured OAuth setup guide. Only use what the notes and sources support. " + EXTRACT_SCHEMA },
-      { role: "user", content: `APP: ${app}\n\nSETUP RESEARCH:\n${trimBrief(briefs[0].answer)}\n\nREVIEW RESEARCH:\n${trimBrief(briefs[1].answer)}\n\nSOURCES:\n${sourceList}` },
-    ],
-    response_format: { type: "json_object" },
-    reasoning_effort: "low",
-    max_completion_tokens: 3800,
-  }, emit, 120_000);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const raw: string = (data as any).choices?.[0]?.message?.content ?? "{}";
-  // Some models wrap JSON in reasoning tags or code fences; keep the outermost object.
-  const body = raw.replace(/<think>[\s\S]*?<\/think>/g, "");
-  return JSON.parse(body.slice(body.indexOf("{"), body.lastIndexOf("}") + 1) || "{}");
+  // Try each model in turn; a truncated or incomplete answer counts as a failure, not a guide.
+  for (const [i, model] of EXTRACT_MODELS.entries()) {
+    let data: Record<string, unknown>;
+    try {
+      data = await groq([model], {
+        messages: [
+          { role: "system", content: "You turn research notes into a structured OAuth setup guide. Only use what the notes and sources support. Output compact, minified JSON with no commentary. " + EXTRACT_SCHEMA },
+          { role: "user", content: `APP: ${app}\n\nSETUP RESEARCH:\n${trimBrief(briefs[0].answer)}\n\nREVIEW RESEARCH:\n${trimBrief(briefs[1].answer)}\n\nSOURCES:\n${sourceList}` },
+        ],
+        response_format: { type: "json_object" },
+        ...(model.startsWith("openai/") ? { reasoning_effort: "low" } : {}),
+        max_completion_tokens: 3800,
+      }, emit, 120_000);
+    } catch (err) {
+      if (i === EXTRACT_MODELS.length - 1) throw err;
+      continue; // this model is out of quota; the error already explains, try the next one
+    }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const choice = (data as any).choices?.[0] ?? {};
+    const raw: string = choice.message?.content ?? "";
+    if (process.env.GROQ_DEBUG) console.error("EXTRACT RAW", model, choice.finish_reason, raw.length);
+    if (choice.finish_reason === "length") {
+      emit({ type: "stage", stage: "extract", message: `${model.replace("openai/", "")} ran out of room mid-answer; trying the next model…` });
+      continue;
+    }
+    // Some models wrap JSON in reasoning tags or code fences; keep the outermost object.
+    const body = raw.replace(/<think>[\s\S]*?<\/think>/g, "");
+    let x: unknown = null;
+    try { x = JSON.parse(body.slice(body.indexOf("{"), body.lastIndexOf("}") + 1)); } catch { x = null; }
+    if (usable(x)) return x;
+    emit({ type: "stage", stage: "extract", message: `${model.replace("openai/", "")} returned an incomplete guide; trying the next model…` });
+  }
+  throw new Error("Couldn't build a complete guide from the research right now (all models returned incomplete answers or are out of quota). Try again in a few minutes — nothing incomplete was saved.");
 }
 
 // ---------- Stage 3: evidence rules (enforced in code, not trusted from the model) ----------
