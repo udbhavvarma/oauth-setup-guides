@@ -39,7 +39,7 @@ export function GuideView({ guide: g, curated }: { guide: Guide; curated?: boole
           {g.website && <a className="muted" href={g.website} target="_blank" rel="noreferrer">{g.website}</a>}
         </div>
         <div className="actions">
-          <button onClick={() => copy("link")}>{copied === "link" ? "Copied" : "Copy link"}</button>
+          {curated && <button onClick={() => copy("link")}>{copied === "link" ? "Copied" : "Copy link"}</button>}
           <button onClick={() => copy("md")}>{copied === "md" ? "Copied" : "Copy as Markdown"}</button>
         </div>
       </header>
