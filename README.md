@@ -3,7 +3,9 @@
 **The question a developer actually has is "how long until my users can connect this app, and what will block me?"** Provider docs explain OAuth; almost none say whether getting an app approved takes an hour or six weeks. This tool answers that for any app, with the evidence behind every step.
 
 - **Library** of curated guides (GitHub, Notion, Slack, Google, LinkedIn) spanning the difficulty range.
-- **Live generation**: type any app name or website; an agent researches it and streams back a shareable guide in about a minute.
+- **Live generation**: type any app name or website; an agent researches it and streams back a shareable guide in about 20 seconds.
+
+**Live:** https://oauth-setup-guides-nine.vercel.app · **Source:** https://github.com/udbhavvarma/oauth-setup-guides
 
 ## Run it
 
@@ -50,7 +52,7 @@ Runs on Groq's **free tier** (~20 s per live guide): one combined browser-search
 
 **4. Read-only probes, no account creation.** The agent checks that console and docs URLs are live, but never signs up, accepts terms or creates credentials. That's maximum evidence per hour, with no credentials anywhere near the submission. GitHub and Notion were hand-tested end to end, so those guides carry Tested badges where a person confirmed the step.
 
-**5. Two-stage agent.** Groq's `browser_search` is incompatible with structured outputs, so stage 1 runs two parallel research calls (setup and scopes; review and timelines) with browser search, and stage 2 extracts a typed guide with JSON mode from the research plus a numbered source list.
+**5. Two-stage agent.** Groq's `browser_search` can't be combined with structured outputs, so stage 1 is one browser-search research call (setup, scopes, review, timelines, Composio managed auth) and stage 2 extracts a typed guide in JSON mode from that research plus a numbered source list. An extraction that is truncated or missing core fields is rejected and retried on the next model — an incomplete guide is never shown or cached.
 
 ## How the library was built — and verified
 
